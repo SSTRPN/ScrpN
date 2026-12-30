@@ -1,5 +1,5 @@
 ﻿# ==============================================================================
-# ScrpN v3.5 — Smart Composer, Theme Studio & System Tray Suite
+# ScrpN v3.5.1 — Smart Composer, Theme Studio & System Tray Suite
 # Author / Owner : SSTRPN
 # Based on       : scrcpy (https://github.com/Genymobile/scrcpy)
 #                  Copyright (C) Genymobile / Romain Vimont (Apache-2.0 License)
@@ -255,7 +255,7 @@ function Set-StartupShortcut([bool]$enable) {
             $sc.Arguments  = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File `"$scriptPath`" -StartMinimized"
         }
         $sc.WorkingDirectory = $script:appDir
-        $sc.Description = "ScrpN v3.5 — Launch minimized to system tray"
+        $sc.Description = "ScrpN v3.5.1 — Launch minimized to system tray"
         if ($icoPath) {
             $sc.IconLocation = "$icoPath,0"
         }
@@ -468,7 +468,7 @@ function Update-ProcessStatus {
         }
     }
     if ($script:trayIcon) {
-        $script:trayIcon.Text = if ($alive.Count -gt 0) { "ScrpN v3.5 — $($alive.Count) active stream(s)" } else { "ScrpN v3.5 — Idle" }
+        $script:trayIcon.Text = if ($alive.Count -gt 0) { "ScrpN v3.5.1 — $($alive.Count) active stream(s)" } else { "ScrpN v3.5.1 — Idle" }
     }
 }
 
@@ -523,7 +523,7 @@ function Start-ScrcpyProcess([string]$label, [string[]]$argsList) {
 # MAIN WINDOW
 # ==============================================================================
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "ScrpN v3.5  —  by SSTRPN (Based on scrcpy)"
+$form.Text = "ScrpN v3.5.1  —  by SSTRPN (Based on scrcpy)"
 $form.Size = New-Object System.Drawing.Size(980, 740)
 $form.MinimumSize = New-Object System.Drawing.Size(940, 700)
 $form.StartPosition = "CenterScreen"
@@ -544,7 +544,7 @@ $pnlHeader.BackColor = $clrPanel
 $form.Controls.Add($pnlHeader)
 
 $lblTitle = New-Label "ScrpN" 18 10 220 28 $script:clrAccent $fontTitle $true
-$lblSub   = New-Label "v3.5  •  by SSTRPN  •  Powered by scrcpy" 20 40 310 18 $clrMuted $fontSmall
+$lblSub   = New-Label "v3.5.1  •  by SSTRPN  •  Powered by scrcpy" 20 40 310 18 $clrMuted $fontSmall
 $pnlHeader.Controls.AddRange(@($lblTitle, $lblSub))
 
 $lblDev = New-Label "Device:" 345 26 52 20 $clrMuted
@@ -1120,7 +1120,7 @@ $form.Controls.AddRange(@($lblLog, $txtLog))
 # ==============================================================================
 $script:trayIcon = New-Object System.Windows.Forms.NotifyIcon
 $script:trayIcon.Icon = New-TrayIcon $script:clrAccent
-$script:trayIcon.Text = "ScrpN v3.5 — Idle"
+$script:trayIcon.Text = "ScrpN v3.5.1 — Idle"
 $script:trayIcon.Visible = $true
 
 $trayMenu = New-Object System.Windows.Forms.ContextMenuStrip
@@ -1148,7 +1148,7 @@ function Hide-ToTray {
     $form.ShowInTaskbar = $false
     if (-not $script:trayNotified) {
         $script:trayNotified = $true
-        $script:trayIcon.ShowBalloonTip(2500, "ScrpN v3.5", "Running in the system tray. Right-click for quick presets or double-click to restore.", [System.Windows.Forms.ToolTipIcon]::Info)
+        $script:trayIcon.ShowBalloonTip(2500, "ScrpN v3.5.1", "Running in the system tray. Right-click for quick presets or double-click to restore.", [System.Windows.Forms.ToolTipIcon]::Info)
     }
 }
 
@@ -1233,7 +1233,7 @@ $timer.Start()
 Apply-AccentColor $script:appConfig.accentHex $false | Out-Null
 Refresh-ProfilesGrid
 Update-StartupStatus
-Log-Msg "ScrpN v3.5 ready with System Tray support. Owner: SSTRPN (Based on scrcpy)." "OK"
+Log-Msg "ScrpN v3.5.1 ready with System Tray support. Owner: SSTRPN (Based on scrcpy)." "OK"
 Log-Msg "Using scrcpy: $($script:scrcpyExe)" "INFO"
 # --- Language (Farsi) ---
 $script:fa = @{
@@ -1430,6 +1430,38 @@ function Start-Adb-Session {
 
 $tabs.Anchor = "Top,Left,Right"
 $txtLog.Anchor = "Top,Bottom,Left,Right"
+# --- Scale all content with the window ---
+$script:design = $form.ClientSize
+$script:fontCache = @{}
+$script:layout = foreach ($c in @(Get-AllControls $form)) {
+    if ($c -is [System.Windows.Forms.TabPage]) { continue }
+    if ($c -is [System.Windows.Forms.ListBox]) { $c.IntegralHeight = $false }
+    if ($c.Dock -eq "None") { $c.Anchor = "Top,Left" }
+    @{ C = $c; B = $c.Bounds; F = $c.Font }
+}
+function Update-Scale {
+    if ($form.WindowState -eq "Minimized") { return }
+    $x = $form.ClientSize.Width / $script:design.Width
+    $y = $form.ClientSize.Height / $script:design.Height
+    $f = [Math]::Min($x, $y)
+    $form.SuspendLayout()
+    foreach ($i in $script:layout) {
+        $c = $i.C; $b = $i.B
+        $size = [Math]::Round($i.F.Size * $f, 1)
+        $key = "$($i.F.Name)|$size|$($i.F.Style)"
+        if (-not $script:fontCache[$key]) { $script:fontCache[$key] = New-Object System.Drawing.Font($i.F.FontFamily, [single]$size, $i.F.Style) }
+        $c.Font = $script:fontCache[$key]
+        if ($c.Dock -eq "None") { $c.SetBounds([int]($b.X*$x), [int]($b.Y*$y), [int]($b.Width*$x), [int]($b.Height*$y)) }
+        elseif ($c.Dock -eq "Top" -or $c.Dock -eq "Bottom") { $c.Height = [int]($b.Height*$y) }
+    }
+    $form.ResumeLayout()
+}
+# wait until resizing pauses, so dragging stays smooth
+$scaleTimer = New-Object System.Windows.Forms.Timer
+$scaleTimer.Interval = 100
+$scaleTimer.Add_Tick({ $scaleTimer.Stop(); Update-Scale })
+$form.Add_ClientSizeChanged({ $scaleTimer.Stop(); $scaleTimer.Start() })
+
 $form.Add_Shown({
     if ($script:startMinArg) { Hide-ToTray } elseif ($script:appConfig.showWelcome) { Show-Welcome } elseif ($script:appConfig.startMinimized) { Hide-ToTray }
     if ((Test-Path -LiteralPath $script:scrcpyExe) -and (Test-Path -LiteralPath $script:adbExe)) { Start-Adb-Session }
