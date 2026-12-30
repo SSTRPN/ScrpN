@@ -1,8 +1,10 @@
 # Changelog
 
+## 3.5.2
+- Added a loading screen and load timing in the Activity Log
+
 ## 3.5.1
 - Content now scales with the window size
-- Added a loading screen and load timing in the Activity Log
 
 ## 3.5.0
 - Downloads scrcpy automatically on first run
