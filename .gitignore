@@ -1,0 +1,11 @@
+*
+!.gitignore
+!.gitattributes
+!_ScrpN.ps1
+!_Run_ScrpN.bat
+!scrpn.ico
+!README.md
+!README.fa.md
+!CHANGELOG.md
+!docs/
+!docs/**
