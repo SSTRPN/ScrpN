@@ -1,4 +1,4 @@
-# ScrpN
+# ScrpN: scrcpy GUI for Windows
 
 A Windows GUI for [scrcpy](https://github.com/Genymobile/scrcpy): mirror, control and record your Android phone without typing commands.
 
