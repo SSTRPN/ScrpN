@@ -17,6 +17,15 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
+# --- Loading screen + timing ---
+$script:sw = [Diagnostics.Stopwatch]::StartNew()
+$script:splash = $null
+if (-not $StartMinimized) {
+    $script:splash = New-Object System.Windows.Forms.Form -Property @{ FormBorderStyle = "None"; StartPosition = "CenterScreen"; ShowInTaskbar = $false; Size = "320,120"; BackColor = [System.Drawing.Color]::FromArgb(16,18,24) }
+    $script:splash.Controls.Add((New-Object System.Windows.Forms.Label -Property @{ Text = "ScrpN  •  Loading..."; Dock = "Fill"; TextAlign = "MiddleCenter"; ForeColor = [System.Drawing.Color]::White; Font = New-Object System.Drawing.Font("Segoe UI", 14) }))
+    $script:splash.Show(); $script:splash.Refresh()
+}
+
 # --- Dynamic Self-Contained Paths (Runs from ANY folder) ---
 $script:appDir = if ($PSScriptRoot) { $PSScriptRoot } else {
     $cmdPath = [Environment]::GetCommandLineArgs() | Select-Object -First 1
@@ -518,6 +527,8 @@ function Start-ScrcpyProcess([string]$label, [string[]]$argsList) {
         Log-Msg "Launch error: $($_.Exception.Message)" "ERR"
     }
 }
+
+$script:tSetup = $script:sw.Elapsed.TotalSeconds
 
 # ==============================================================================
 # MAIN WINDOW
@@ -1235,6 +1246,7 @@ Refresh-ProfilesGrid
 Update-StartupStatus
 Log-Msg "ScrpN v3.5.1 ready with System Tray support. Owner: SSTRPN (Based on scrcpy)." "OK"
 Log-Msg "Using scrcpy: $($script:scrcpyExe)" "INFO"
+$script:tBuild = $script:sw.Elapsed.TotalSeconds
 # --- Language (Farsi) ---
 $script:fa = @{
  "Quick Presets"="شروع سریع"; "Smart Composer"="ترکیب هوشمند"; "Camera & Record"="دوربین و ضبط"; "Wireless & ADB"="بی‌سیم و ADB"
@@ -1462,6 +1474,10 @@ $scaleTimer.Interval = 100
 $scaleTimer.Add_Tick({ $scaleTimer.Stop(); Update-Scale })
 $form.Add_ClientSizeChanged({ $scaleTimer.Stop(); $scaleTimer.Start() })
 
+$form.Add_Shown({
+    if ($script:splash) { $script:splash.Close(); $script:splash.Dispose() }
+    Log-Msg ("Load seconds: setup {0:N1}, window {1:N1}, total {2:N1}" -f $script:tSetup, $script:tBuild, $script:sw.Elapsed.TotalSeconds) "INFO"
+})
 $form.Add_Shown({
     if ($script:startMinArg) { Hide-ToTray } elseif ($script:appConfig.showWelcome) { Show-Welcome } elseif ($script:appConfig.startMinimized) { Hide-ToTray }
     if ((Test-Path -LiteralPath $script:scrcpyExe) -and (Test-Path -LiteralPath $script:adbExe)) { Start-Adb-Session }
